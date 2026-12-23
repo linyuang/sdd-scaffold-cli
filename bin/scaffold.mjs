@@ -1,23 +1,32 @@
 #!/usr/bin/env node
 /**
  * SDD + TDD 工程纪律脚手架 CLI 入口（DEC-01：零第三方依赖，仅用 Node 内置模块）。
- * 支持 create（新建项目）与 init（旧项目增量接入），默认不绑定技术栈。
+ * 支持 create（当前目录新建项目）、init（旧项目增量接入）与 install（全局别名注册）。
+ * 默认目标为当前工作目录，避免用户每次拼相对路径（FR-11）。
  *
  * @spec FR-06
+ * @spec FR-10
+ * @spec FR-11
  * @decision DEC-01
+ * @decision DEC-05
  * @guard tests/cli-options.test.mjs
+ * @guard tests/cli-cwd.test.mjs
+ * @guard tests/cli-install.test.mjs
  */
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyPlan, buildPlan } from '../src/generate.mjs';
+import { DEFAULT_ALIAS, installGlobal } from '../src/install.mjs';
 
 const CLI_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const HELP = `sdd-scaffold-cli — 技术栈无关的 SDD + TDD 工程纪律脚手架
 
 用法:
-  node bin/scaffold.mjs create <dir> [选项]   新建项目骨架
-  node bin/scaffold.mjs init [选项]           增量接入已有项目（默认当前目录）
+  sdd install [alias] [选项]    全局安装并注册别名（默认 sdd）
+  sdd create [name] [选项]      在当前目录下创建 <name> 子目录（省略或 . 则就地生成）
+  sdd init [选项]               在当前目录增量接入已有项目（默认当前目录）
+  node bin/scaffold.mjs <命令>  未全局安装时可直接用 node 调用
 
 选项:
   --name <pkg>          项目名（符合 npm 包名规则，默认取目录名）
@@ -26,14 +35,16 @@ const HELP = `sdd-scaffold-cli — 技术栈无关的 SDD + TDD 工程纪律脚�
   --no-superpowers      不内置 .workbuddy/skills/superpowers/
   --dry-run             仅打印将创建/跳过的文件清单，不落盘
   --force               允许覆盖同名生成文件
-  --dir <dir>           init 的目标目录（默认当前目录）
+  --dir <dir>           显式指定目标目录（与位置参数互斥）
+  --bin-dir <dir>       install 专用：指定别名 shim 写入目录
+  --install-dir <dir>   install 专用：指定运行时副本安装目录
   --help                查看帮助
 `;
 
-/** 解析命令行参数，返回 command 与选项对象；create 必须显式给出目标目录 */
+/** 解析命令行参数，返回 command 与选项对象；未指定目录时默认当前工作目录（FR-11） */
 export function parseArgs(argv) {
   const args = [...argv];
-  const command = args[0] === 'create' || args[0] === 'init' ? args.shift() : 'init';
+  const command = ['create', 'init', 'install'].includes(args[0]) ? args.shift() : 'init';
   const options = {
     command,
     targetDir: undefined,
@@ -43,9 +54,13 @@ export function parseArgs(argv) {
     superpowers: true,
     dryRun: false,
     force: false,
+    alias: DEFAULT_ALIAS,
+    binDir: undefined,
+    installDir: undefined,
     assetsDir: resolve(CLI_DIR, 'assets/superpowers'),
   };
   let positionalProvided = false;
+  let dirProvided = false;
 
   /** 选项必须显式带值，避免把下一个选项误当值或静默回退到默认值 */
   const nextValue = (flag, index) => {
@@ -59,7 +74,9 @@ export function parseArgs(argv) {
     switch (arg) {
       case '--name': options.name = nextValue(arg, i); i += 1; break;
       case '--description': options.description = nextValue(arg, i); i += 1; break;
-      case '--dir': options.targetDir = nextValue(arg, i); i += 1; break;
+      case '--dir': options.targetDir = nextValue(arg, i); dirProvided = true; i += 1; break;
+      case '--bin-dir': options.binDir = nextValue(arg, i); i += 1; break;
+      case '--install-dir': options.installDir = nextValue(arg, i); i += 1; break;
       case '--preset': options.preset = nextValue(arg, i); i += 1; break;
       case '--no-superpowers': options.superpowers = false; break;
       case '--dry-run': options.dryRun = true; break;
@@ -70,20 +87,32 @@ export function parseArgs(argv) {
         if (!arg.startsWith('-') && command === 'create' && !positionalProvided) {
           options.targetDir = arg;
           positionalProvided = true;
+        } else if (!arg.startsWith('-') && command === 'install' && !positionalProvided) {
+          options.alias = arg;
+          positionalProvided = true;
         } else {
           throw new Error(`未知参数：${arg}`);
         }
     }
   }
 
+  if (command === 'install') {
+    // install 只处理安装位置与别名，拒绝项目生成选项，避免误用（FR-10）
+    if (options.preset !== 'none' || options.targetDir !== undefined || options.name !== undefined
+      || options.description !== undefined || options.superpowers === false || dirProvided) {
+      throw new Error('install 命令仅支持 [alias]、--bin-dir、--install-dir、--dry-run、--force');
+    }
+    return options;
+  }
   if (options.preset !== 'none' && options.preset !== 'ts') {
     throw new Error(`不支持的 --preset：${options.preset}（可选：ts）`);
   }
   if (options.command === 'init' && options.preset !== 'none') {
     throw new Error('--preset 仅 create 命令可用（init 不改动既有项目技术栈）');
   }
-  if (options.command === 'create' && !positionalProvided && options.targetDir === undefined) {
-    throw new Error('create 命令需要指定目标目录');
+  // 位置参数与 --dir 同时给出会造成目标歧义，直接拒绝而非暗中择一（FR-11）
+  if (positionalProvided && dirProvided) {
+    throw new Error('位置参数与 --dir 互斥，请只指定其一');
   }
   options.targetDir = resolve(options.targetDir ?? '.');
   return options;
@@ -95,6 +124,20 @@ export function main(argv = process.argv.slice(2)) {
     const options = parseArgs(argv);
     if (options.help) {
       process.stdout.write(HELP);
+      return 0;
+    }
+    if (options.command === 'install') {
+      const result = installGlobal({ sourceDir: CLI_DIR, ...options });
+      if (!result.ok) {
+        for (const error of result.errors) process.stderr.write(`错误：${error}\n`);
+        return 1;
+      }
+      const verb = result.dryRun ? '将安装' : '已安装';
+      process.stdout.write(`${result.dryRun ? '[dry-run] ' : ''}${verb}别名 ${options.alias}\n`);
+      process.stdout.write(`  -> 运行时副本：${result.installDir}\n`);
+      for (const shim of result.shims) process.stdout.write(`  + ${shim}\n`);
+      if (result.hint) process.stdout.write(`  ! ${result.hint}\n`);
+      else process.stdout.write('  ✓ bin 目录已在 PATH 中，可直接执行 alias 命令\n');
       return 0;
     }
     const plan = buildPlan(options);

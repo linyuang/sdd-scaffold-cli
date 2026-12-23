@@ -36,7 +36,7 @@ describe('TDD 循环 5：三段式评审加固 [FR-02][FR-08][DEC-01][DEC-04]', 
     assert.throws(() => parseArgs(['init', '--dir']), /缺少值/);
     assert.throws(() => parseArgs(['create', 'app', '--name']), /缺少值/);
     assert.throws(() => parseArgs(['init', '--preset', 'ts']), /仅 create 命令可用/);
-    assert.equal(parseArgs(['create', 'app', '--dir', 'app']).targetDir.endsWith('app'), true);
+    assert.throws(() => parseArgs(['create', 'app', '--dir', 'app']), /互斥/);
   });
 
   it('FR-02 | 拒绝单个无关用例为多个 FR 制造假覆盖', () => {
@@ -87,6 +87,7 @@ describe('TDD 循环 5：三段式评审加固 [FR-02][FR-08][DEC-01][DEC-04]', 
       'src/generate.mjs',
       'src/templates.mjs',
       'src/trace-check.mjs',
+      'src/install.mjs',
       'scripts/check-traceability.mjs',
     ];
     const violations = [];

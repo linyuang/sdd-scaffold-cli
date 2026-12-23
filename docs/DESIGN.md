@@ -17,14 +17,25 @@
 ## 3. 公共接口
 
 ```bash
-# 新建项目（默认技术栈无关，仅 SDD 骨架 + 通用门禁）
-node bin/scaffold.mjs create <dir> [--name <pkg>] [--description <text>] [--preset ts] [--no-superpowers] [--dry-run] [--force]
+# 新建项目（默认技术栈无关，仅 SDD 骨架 + 通用门禁；不传参则在当前目录就地生成）
+node bin/scaffold.mjs create [name] [--dir <dir>] [--name <pkg>] [--description <text>] [--preset ts] [--no-superpowers] [--dry-run] [--force]
 
 # 接入已有项目（增量，不覆盖）
 node bin/scaffold.mjs init [--dir <dir>] [--name <pkg>] [--description <text>] [--no-superpowers] [--dry-run] [--force]
 
+# 全局安装并注册别名 sdd（任意目录可直接调用 sdd create / sdd init）
+node bin/scaffold.mjs install [alias] [--bin-dir <dir>] [--install-dir <dir>] [--dry-run] [--force]
+
 # 校验任意项目追溯链
 node scripts/check-traceability.mjs [project-dir]
+```
+
+全局安装后（见 `docs/ADR/DEC-05.md`）：
+
+```bash
+sdd create my-app      # 在当前目录下创建 my-app 子目录
+sdd init               # 在当前目录就地接入 / 生成骨架
+sdd --help
 ```
 
 ## 4. 架构
@@ -34,6 +45,7 @@ node scripts/check-traceability.mjs [project-dir]
 - `src/generate.mjs`：生成文件清单、冲突检测、落盘与 `package.json` 脚本注入。
 - `src/trace-check.mjs`：通用追溯校验核心（配置驱动、多语言注释锚点、防绕过）；`scripts/check-traceability.mjs` 为薄封装。
 - `assets/superpowers/`：随仓库分发的项目级 superpowers 技能文件。
+- `src/install.mjs`：自包含副本安装、跨平台 shim 生成与 PATH 诊断（不修改系统环境变量）。
 
 ## 5. 迭代路线（绑定 SPEC ID）
 
@@ -44,6 +56,9 @@ node scripts/check-traceability.mjs [project-dir]
 | 3 | `init` 增量接入与 package.json 注入 | `tests/cli-init.test.mjs` |
 | 4 | `--dry-run` / `--force` / `--preset ts` / superpowers 开关 | `tests/cli-options.test.mjs` |
 | 5 | 三段式评审加固：选项缺值、逐 FR 用例绑定、生成脚本剥离宿主锚点、矩阵源码锚点核验 | `tests/review-hardening.test.mjs` |
+| 6 | 当前目录默认语义：`create <name>` / `create .` / `init` | `tests/cli-cwd.test.mjs` |
+| 7 | `install` 全局安装与 `sdd` 别名注册 | `tests/cli-install.test.mjs` |
+| 8 | 三段式评审加固：`SDD_BIN_DIR`、PATHEXT 冲突、零依赖清单、PATH 归一化与 dry-run 清单 | `tests/review-install-hardening.test.mjs` |
 
 ## 6. 已知限制
 

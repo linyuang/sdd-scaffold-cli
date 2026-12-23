@@ -1,7 +1,7 @@
 /**
- * 文件生成、冲突检测与 package.json 脚本注入（FR-01 / FR-03 / FR-05 / FR-06 / FR-09）。
+ * 文件生成、冲突检测与 package.json 脚本注入（FR-01 / FR-03 / FR-05 / FR-06 / FR-07 / FR-09 / FR-11）。
  * 设计约束：init 默认不覆盖已有文件（DEC-03）；package.json 仅注入缺失的 trace 脚本，
- * 绝不改写既有 scripts.trace，保护旧项目技术栈。
+ * 绝不改写既有 scripts.trace，保护旧项目技术栈；--name 缺省时对目录名做清洗（FR-07）。
  *
  * @spec FR-01
  * @spec FR-03
@@ -11,12 +11,14 @@
  * @spec FR-07
  * @spec FR-08
  * @spec FR-09
+ * @spec FR-11
  * @decision DEC-01
  * @decision DEC-02
  * @decision DEC-03
  * @guard tests/cli-create.test.mjs
  * @guard tests/cli-init.test.mjs
  * @guard tests/cli-options.test.mjs
+ * @guard tests/cli-cwd.test.mjs
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -43,6 +45,20 @@ export function validateName(name) {
     throw new TypeError(`项目名非法：${String(name)}（仅允许小写字母、数字、-、_、. 或 @scope/ 前缀）`);
   }
   return name;
+}
+
+/**
+ * 将目录名清洗为合法包名，仅供 --name 缺省推导使用（FR-07 / FR-11）。
+ * 当前目录可能包含大写、空格或中文（如 C:\\Users\\Me\\我的项目），
+ * 不应因此拒绝生成 SDD 骨架；显式 --name 仍走严格校验。
+ */
+export function sanitizeName(raw) {
+  const cleaned = String(raw)
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, '-')
+    .replace(/^[-._]+|[-._]+$/g, '')
+    .slice(0, 214);
+  return cleaned.length > 0 ? cleaned : 'app';
 }
 
 /** 目录是否存在可见文件（用于 create 的非空目录保护） */
@@ -106,7 +122,9 @@ function patchPackageJson(targetDir) {
  */
 export function buildPlan(options) {
   const target = resolve(options.targetDir);
-  const name = validateName(options.name ?? basename(target));
+  const name = options.name !== undefined
+    ? validateName(options.name)
+    : validateName(sanitizeName(basename(target)));
   const description = options.description || 'SDD + TDD 工程项目';
   const command = options.command === 'init' ? 'init' : 'create';
 
