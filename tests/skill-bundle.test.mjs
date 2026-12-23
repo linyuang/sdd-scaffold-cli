@@ -57,6 +57,8 @@ describe('FR-12 / DEC-06 | 随仓库分发配套 Skill 与一致性守护', () =
     for (const rel of required) {
       assert.equal(existsSync(join(SKILL_DIR, rel)), true, `缺少 Skill 资产：${rel}`);
     }
+    // 管理标记只属于同步目标，不得出现在项目内事实源（防止测试副作用污染仓库）
+    assert.equal(existsSync(join(SKILL_DIR, '.sdd-skill-managed')), false, '项目内 Skill 事实源不应含管理标记');
     const skillMd = readFileSync(join(SKILL_DIR, 'SKILL.md'), 'utf8');
     assert.match(skillMd, /^---\r?\nname:\s*sdd-tdd-scaffold\r?\n/);
     assert.match(skillMd, /description:/);
