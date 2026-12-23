@@ -28,6 +28,8 @@ describe('FR-12 / DEC-06 | realpath 重叠检测与软链边界', () => {
     const alias = join(home, 'skills-alias');
     symlinkSync(join(ROOT, '.workbuddy/skills'), alias, 'junction');
     const before = readFileSync(join(SOURCE, 'SKILL.md'), 'utf8');
+    // 先以 dry-run 断言，避免旧实现在 RED 阶段写穿事实源
+    assert.equal(syncSkill({ skillsHome: alias, root: ROOT, force: true, dryRun: true }).ok, false);
     const result = syncSkill({ skillsHome: alias, root: ROOT, force: true });
     assert.equal(result.ok, false, 'realpath 解析后与事实源重叠必须拒绝');
     assert.equal(readFileSync(join(SOURCE, 'SKILL.md'), 'utf8'), before);
