@@ -2,6 +2,10 @@
  * 通用 SDD 追溯自动校验核心（DEC-04）：技术栈无关、配置驱动、多语言注释锚点。
  * 校验 FR / DEC 规格、ADR 一一对应、源码锚点、测试覆盖与双向矩阵一致；
  * 保留防绕过设计：只识别注释行锚点、拒绝无 it 假覆盖、拒绝幽灵测试与路径穿越。
+ *
+ * @spec FR-02
+ * @decision DEC-04
+ * @guard tests/trace-check.test.mjs
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';

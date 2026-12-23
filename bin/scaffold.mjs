@@ -26,13 +26,13 @@ const HELP = `sdd-scaffold-cli — 技术栈无关的 SDD + TDD 工程纪律脚�
   --help                查看帮助
 `;
 
-/** 解析命令行参数，返回 command 与选项对象 */
+/** 解析命令行参数，返回 command 与选项对象；create 必须显式给出目标目录 */
 export function parseArgs(argv) {
   const args = [...argv];
   const command = args[0] === 'create' || args[0] === 'init' ? args.shift() : 'init';
   const options = {
     command,
-    targetDir: command === 'create' ? args.find((a) => !a.startsWith('-')) : undefined,
+    targetDir: undefined,
     name: undefined,
     description: undefined,
     preset: 'none',
@@ -41,38 +41,37 @@ export function parseArgs(argv) {
     force: false,
     assetsDir: resolve(CLI_DIR, 'assets/superpowers'),
   };
+  let positionalProvided = false;
 
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
-    if (command === 'create' && options.targetDir === undefined && !arg.startsWith('-')) {
-      options.targetDir = arg;
-    } else if (arg === '--name') {
-      options.name = args[++i];
-    } else if (arg === '--description') {
-      options.description = args[++i];
-    } else if (arg === '--dir') {
-      options.targetDir = args[++i];
-    } else if (arg === '--preset') {
-      options.preset = args[++i];
-    } else if (arg === '--no-superpowers') {
-      options.superpowers = false;
-    } else if (arg === '--dry-run') {
-      options.dryRun = true;
-    } else if (arg === '--force') {
-      options.force = true;
-    } else if (arg === '--help' || arg === '-h') {
-      options.help = true;
-    } else if (command === 'create' && options.targetDir === undefined && !arg.startsWith('-')) {
-      options.targetDir = arg;
-    } else {
-      throw new Error(`未知参数：${arg}`);
+    switch (arg) {
+      case '--name': options.name = args[++i]; break;
+      case '--description': options.description = args[++i]; break;
+      case '--dir': options.targetDir = args[++i]; break;
+      case '--preset': options.preset = args[++i]; break;
+      case '--no-superpowers': options.superpowers = false; break;
+      case '--dry-run': options.dryRun = true; break;
+      case '--force': options.force = true; break;
+      case '--help':
+      case '-h': options.help = true; break;
+      default:
+        if (!arg.startsWith('-') && command === 'create' && !positionalProvided) {
+          options.targetDir = arg;
+          positionalProvided = true;
+        } else {
+          throw new Error(`未知参数：${arg}`);
+        }
     }
   }
 
-  options.targetDir = resolve(options.targetDir ?? '.');
   if (options.preset !== 'none' && options.preset !== 'ts') {
     throw new Error(`不支持的 --preset：${options.preset}（可选：ts）`);
   }
+  if (options.command === 'create' && !positionalProvided) {
+    throw new Error('create 命令需要指定目标目录');
+  }
+  options.targetDir = resolve(options.targetDir ?? '.');
   return options;
 }
 
@@ -83,11 +82,6 @@ export function main(argv = process.argv.slice(2)) {
     if (options.help) {
       process.stdout.write(HELP);
       return 0;
-    }
-    if (options.command === 'create' && !argv.includes(options.targetDir) && !argv.includes('.')) {
-      // create 未显式给目录时由 parseArgs 兜底到当前目录，但 create 要求显式目录
-      const positional = argv.filter((a) => !a.startsWith('-') && !['create', '--name', '--description', '--preset', '--dir'].includes(a));
-      if (positional.length === 0) throw new Error('create 命令需要指定目标目录');
     }
     const plan = buildPlan(options);
     const result = applyPlan(plan, options);

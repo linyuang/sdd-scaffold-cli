@@ -2,6 +2,21 @@
  * 文件生成、冲突检测与 package.json 脚本注入（FR-01 / FR-03 / FR-05 / FR-06 / FR-09）。
  * 设计约束：init 默认不覆盖已有文件（DEC-03）；package.json 仅注入缺失的 trace 脚本，
  * 绝不改写既有 scripts.trace，保护旧项目技术栈。
+ *
+ * @spec FR-01
+ * @spec FR-03
+ * @spec FR-04
+ * @spec FR-05
+ * @spec FR-06
+ * @spec FR-07
+ * @spec FR-08
+ * @spec FR-09
+ * @decision DEC-01
+ * @decision DEC-02
+ * @decision DEC-03
+ * @guard tests/cli-create.test.mjs
+ * @guard tests/cli-init.test.mjs
+ * @guard tests/cli-options.test.mjs
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
