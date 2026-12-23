@@ -56,24 +56,29 @@ function collectSuperpowers(assetsDir) {
   return files.sort((a, b) => a.path.localeCompare(b.path));
 }
 
-/** 合并已有 package.json 的 scripts.trace，不覆盖已有值 */
+/** 合并已有 package.json 的 scripts.trace，不覆盖已有值；非法 JSON 时返回 warning 而不崩溃 */
 function patchPackageJson(targetDir) {
   const pkgPath = join(targetDir, 'package.json');
-  if (!existsSync(pkgPath)) return null;
+  if (!existsSync(pkgPath)) return { patch: null, warning: null };
   let pkg;
   try {
     pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
   } catch {
-    return null;
+    return { patch: null, warning: '已有 package.json 不是合法 JSON，未注入 scripts.trace，请手动添加' };
   }
-  if (pkg.scripts && typeof pkg.scripts.trace === 'string' && pkg.scripts.trace.length > 0) return null;
+  if (pkg.scripts && typeof pkg.scripts.trace === 'string' && pkg.scripts.trace.length > 0) {
+    return { patch: null, warning: null };
+  }
   return {
-    path: 'package.json',
-    content: JSON.stringify(
-      { ...pkg, scripts: { ...pkg.scripts, trace: 'node scripts/check-traceability.mjs' } },
-      null,
-      2,
-    ) + '\n',
+    patch: {
+      path: 'package.json',
+      content: JSON.stringify(
+        { ...pkg, scripts: { ...pkg.scripts, trace: 'node scripts/check-traceability.mjs' } },
+        null,
+        2,
+      ) + '\n',
+    },
+    warning: null,
   };
 }
 
@@ -123,10 +128,12 @@ export function buildPlan(options) {
     toWrite.push(file);
   }
 
-  const packagePatch = patchPackageJson(target);
-  const warnings = skipped.includes('AGENTS.md')
-    ? ['已有 AGENTS.md 未覆盖：请手动合并本工具提供的稳定规则章节（§2.1–§2.6、§7）']
-    : [];
+  const { patch: packagePatch, warning: packageWarning } = patchPackageJson(target);
+  const warnings = [];
+  if (skipped.includes('AGENTS.md')) {
+    warnings.push('已有 AGENTS.md 未覆盖：请手动合并本工具提供的稳定规则章节（§2.1–§2.6、§7）');
+  }
+  if (packageWarning) warnings.push(packageWarning);
 
   return { targetDir: target, toWrite, skipped, warnings, packagePatch };
 }
