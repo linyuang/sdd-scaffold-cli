@@ -1,0 +1,26 @@
+{
+  "name": "sdd-scaffold-cli",
+  "version": "0.1.0",
+  "description": "Stack-agnostic SDD + TDD scaffold CLI with traceability gate",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "sdd": "./bin/scaffold.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "trace": "node scripts/check-traceability.mjs",
+    "skill:sync": "node scripts/sync-skill.mjs",
+    "verify": "npm test && npm run trace"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "sdd",
+    "tdd",
+    "scaffold",
+    "traceability",
+    "agents"
+  ]
+}

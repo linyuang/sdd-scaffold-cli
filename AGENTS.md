@@ -6,7 +6,8 @@
 ## 1. 项目定位
 
 `sdd-scaffold-cli` 是 SDD + TDD 工程纪律的**稳定层固化工具**：技术栈无关地生成新项目骨架，
-并允许旧项目增量接入；不做业务需求分析与代码编写（由用户级 Skill `sdd-tdd-scaffold` 承担）。
+并允许旧项目增量接入；不做业务需求分析与代码编写（由配套 Skill `sdd-tdd-scaffold` 承担）。
+配套 Skill 随本仓库 `.workbuddy/skills/sdd-tdd-scaffold/` 一并分发，其他开发者 clone 即可获取。
 远端仓库：`https://github.com/linyuang/sdd-scaffold-cli`；开发分支 `dev/cli` → `main`。
 
 ## 2. 必须遵守的工作流（TDD 铁律）
@@ -67,6 +68,7 @@
 | `npm run trace` | SDD 追溯校验 |
 | `npm run verify` | 提交前总校验（test + trace） |
 | `node bin/scaffold.mjs install` | 全局安装并注册 `sdd` 别名（任意目录可调用） |
+| `npm run skill:sync` | 将项目内配套 Skill 同步到 WorkBuddy 用户级技能目录（`--dry-run` / `--force`） |
 | `node bin/scaffold.mjs --help` | 查看 CLI 用法 |
 
 ## 4. 目录约定
@@ -76,9 +78,12 @@ bin/scaffold.mjs            # CLI 入口（参数解析与命令分发，零依�
 src/templates.mjs           # 稳定规则模板单一事实源
 src/generate.mjs            # 文件生成、冲突检测与 package.json 脚本注入
 src/install.mjs             # 自包含副本安装与跨平台别名 shim 生成
+src/skill.mjs               # 配套 Skill 一键同步与冲突保护
 src/trace-check.mjs         # 通用多语言追溯校验核心
 scripts/check-traceability.mjs # 本仓库门禁入口
+scripts/sync-skill.mjs      # npm run skill:sync 入口
 assets/superpowers/         # 随仓库分发的项目级 superpowers 技能源（生成到目标项目的 .workbuddy/skills/superpowers/）
+.workbuddy/skills/sdd-tdd-scaffold/ # 配套 Skill 唯一事实源（含内置 CLI 副本，随仓库分发）
 docs/SPEC.md                # SDD 唯一事实源
 docs/ADR/DEC-xx.md          # 架构决策记录
 docs/TRACEABILITY.md        # 双向追溯矩阵
@@ -95,6 +100,7 @@ sdd.config.json             # 本仓库追溯校验配置
 4. 通用追溯校验防绕过规则（伪锚点、假覆盖、幽灵测试、路径穿越）不得放宽。
 5. 每个循环先 RED 后 GREEN，双语提交备注附 ID。
 6. 全局安装（`FR-10`/`DEC-05`）必须自包含且不改写系统环境变量，shim 不得指向源仓库目录。
+7. 项目内 Skill（`FR-12`/`DEC-06`）为唯一事实源，其内置 CLI 副本须与根运行时逐文件一致；升级 CLI 后必须同步更新副本，`npm run verify` 会拦截漂移。
 
 ## 6. 测试约定
 

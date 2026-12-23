@@ -12,7 +12,7 @@
 | 层 | 内容 | 载体 |
 |---|---|---|
 | 稳定层（长期不变） | 文档骨架、ID 约定、门禁规则、锚点规范、提交规范、评审规范、追溯校验脚本、项目级 superpowers 技能 | 本 CLI（`src/templates.mjs` 单一事实源） |
-| 判断层（随需求变化） | 头脑风暴澄清、替代方案比较、具体 FR/OUT/DEC 与 ADR 正文、TDD 循环拆解、评审结论 | 用户级 Skill `sdd-tdd-scaffold`（调用本 CLI + 剩余规则） |
+| 判断层（随需求变化） | 头脑风暴澄清、替代方案比较、具体 FR/OUT/DEC 与 ADR 正文、TDD 循环拆解、评审结论 | 配套 Skill `sdd-tdd-scaffold`（随仓库 `.workbuddy/skills/sdd-tdd-scaffold/` 分发，调用本 CLI + 剩余规则） |
 
 ## 3. 公共接口
 
@@ -28,6 +28,9 @@ node bin/scaffold.mjs install [alias] [--bin-dir <dir>] [--install-dir <dir>] [-
 
 # 校验任意项目追溯链
 node scripts/check-traceability.mjs [project-dir]
+
+# 将随仓库分发的配套 Skill 同步到 WorkBuddy 用户级技能目录
+npm run skill:sync [-- --dry-run | --force]
 ```
 
 全局安装后（见 `docs/ADR/DEC-05.md`）：
@@ -46,6 +49,8 @@ sdd --help
 - `src/trace-check.mjs`：通用追溯校验核心（配置驱动、多语言注释锚点、防绕过）；`scripts/check-traceability.mjs` 为薄封装。
 - `assets/superpowers/`：随仓库分发的项目级 superpowers 技能文件。
 - `src/install.mjs`：自包含副本安装、跨平台 shim 生成与 PATH 诊断（不修改系统环境变量）。
+- `.workbuddy/skills/sdd-tdd-scaffold/`：配套 Skill 唯一事实源（含内置 CLI 副本），随仓库分发，打开本仓库即自动识别为项目级技能。
+- `src/skill.mjs` + `scripts/sync-skill.mjs`：零依赖地把项目内 Skill 同步到用户级技能目录（幂等、冲突保护）。
 
 ## 5. 迭代路线（绑定 SPEC ID）
 
@@ -59,6 +64,10 @@ sdd --help
 | 6 | 当前目录默认语义：`create <name>` / `create .` / `init` | `tests/cli-cwd.test.mjs` |
 | 7 | `install` 全局安装与 `sdd` 别名注册 | `tests/cli-install.test.mjs` |
 | 8 | 三段式评审加固：`SDD_BIN_DIR`、PATHEXT 冲突、零依赖清单、PATH 归一化与 dry-run 清单 | `tests/review-install-hardening.test.mjs` |
+| 9 | 随仓库分发配套 Skill 与一键同步、内置 CLI 副本一致性守护 | `tests/skill-bundle.test.mjs` |
+| 10 | 三段式评审加固：事实源自毁防护、标记指纹、路径归一化与零依赖覆盖 | `tests/skill-sync-hardening.test.mjs` |
+| 11 | 三段式评审加固：符号链接越界防护与标记指纹整行精确匹配 | `tests/skill-symlink-hardening.test.mjs` |
+| 12 | 三段式评审加固：realpath 重叠检测、悬空软链与空目录清理 | `tests/skill-realpath-hardening.test.mjs` |
 
 ## 6. 已知限制
 

@@ -19,6 +19,7 @@
 | `FR-09` | 已有 `package.json` 注入 `trace` 脚本 | 当目标存在 `package.json` 且无 `scripts.trace` 时，注入 `node scripts/check-traceability.mjs`；已有 `trace` 时保持原样；`--dry-run` 不改写 |
 | `FR-10` | `install [alias]` 全局安装与别名注册（默认 `sdd`） | 自包含复制 CLI 运行时到用户安装目录，在 PATH 中的 bin 目录生成跨平台别名 shim（Windows 写 `.cmd` 与 bash shim，POSIX 写可执行 sh）；重复执行幂等；遇外部同名命令默认报错除非 `--force`；支持 `--dry-run`；目标 bin 目录不在 PATH 时输出明确修复提示；不擅自修改系统环境变量 |
 | `FR-11` | 当前目录默认语义 | `create <name>` 在当前工作目录下创建 `<name>` 子目录；`create` 无参、`create .` 与 `init` 均在当前目录就地生成；`--dir` 与位置参数互斥；`--name` 缺省时按最终目标目录名推导 |
+| `FR-12` | 随仓库分发配套 Skill 资产与一键同步 | 项目内 `.workbuddy/skills/sdd-tdd-scaffold/` 提供完整 Skill（`SKILL.md`、`references/`、内置 CLI 副本与 `assets/superpowers/`），clone 即可获取；`npm run skill:sync` 可将其同步到 WorkBuddy 用户级技能目录（默认 `~/.workbuddy/skills/sdd-tdd-scaffold`，支持 `SKILL_HOME` 覆盖、`--dry-run`、幂等与外部同名目录冲突保护） |
 
 ## 2. 非目标（OUT）
 
@@ -37,6 +38,7 @@
 | `DEC-03` | `init` 默认不覆盖已有文件，保护旧项目技术栈 | `tests/cli-init.test.mjs` |
 | `DEC-04` | 追溯校验配置驱动 + 多语言自动识别，不绑定 TS | `tests/trace-check.test.mjs` |
 | `DEC-05` | 全局别名采用「自包含副本 + PATH shim」，不依赖 npm 全局前缀、不改系统环境变量 | `tests/cli-install.test.mjs` |
+| `DEC-06` | 项目内 Skill 为唯一事实源，内置 CLI 副本与根运行时逐文件一致，禁止手工双份维护 | `tests/skill-bundle.test.mjs`、`tests/skill-sync-hardening.test.mjs`、`tests/skill-symlink-hardening.test.mjs`、`tests/skill-realpath-hardening.test.mjs` |
 
 ## 4. 追溯关系
 
