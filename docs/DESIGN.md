@@ -43,6 +43,7 @@ node scripts/check-traceability.mjs [project-dir]
 | 2 | 通用追溯校验与防绕过 | `tests/trace-check.test.mjs` |
 | 3 | `init` 增量接入与 package.json 注入 | `tests/cli-init.test.mjs` |
 | 4 | `--dry-run` / `--force` / `--preset ts` / superpowers 开关 | `tests/cli-options.test.mjs` |
+| 5 | 三段式评审加固：选项缺值、逐 FR 用例绑定、生成脚本剥离宿主锚点、矩阵源码锚点核验 | `tests/review-hardening.test.mjs` |
 
 ## 6. 已知限制
 

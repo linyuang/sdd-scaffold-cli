@@ -81,6 +81,9 @@ function patchPackageJson(targetDir) {
   } catch {
     return { patch: null, warning: '已有 package.json 不是合法 JSON，未注入 scripts.trace，请手动添加' };
   }
+  if (pkg === null || typeof pkg !== 'object' || Array.isArray(pkg)) {
+    return { patch: null, warning: '已有 package.json 不是 JSON 对象，未注入 scripts.trace，请手动添加' };
+  }
   if (pkg.scripts && typeof pkg.scripts.trace === 'string' && pkg.scripts.trace.length > 0) {
     return { patch: null, warning: null };
   }

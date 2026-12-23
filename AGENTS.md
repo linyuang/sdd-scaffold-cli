@@ -56,7 +56,7 @@
 ### 2.6 头脑风暴默认策略
 
 - 新增需求或规格修订默认先头脑风暴：提问澄清需求 → 探索至少 2 个替代方案与取舍 → 分块确认设计 → 落入 `SPEC.md` 与 ADR，再进入 §2.5 与 TDD；用户说「跳过头脑风暴，按 X 规格直接做」时可直接实施。规格已明确的缺陷修复、机械重构与文档同步无需头脑风暴。
-- 项目级技能 `.workbuddy/skills/superpowers/` 随仓库分发，技能不可用时按本文件内联纪律执行。
+- 项目级技能 `.workbuddy/skills/superpowers/` 由本 CLI 从 `assets/superpowers/` 生成并随目标项目分发，技能不可用时按本文件内联纪律执行。
 
 ## 3. 常用命令
 
@@ -76,7 +76,7 @@ src/templates.mjs           # 稳定规则模板单一事实源
 src/generate.mjs            # 文件生成、冲突检测与 package.json 脚本注入
 src/trace-check.mjs         # 通用多语言追溯校验核心
 scripts/check-traceability.mjs # 本仓库门禁入口
-assets/superpowers/         # 随仓库分发的项目级 superpowers 技能
+assets/superpowers/         # 随仓库分发的项目级 superpowers 技能源（生成到目标项目的 .workbuddy/skills/superpowers/）
 docs/SPEC.md                # SDD 唯一事实源
 docs/ADR/DEC-xx.md          # 架构决策记录
 docs/TRACEABILITY.md        # 双向追溯矩阵

@@ -3,9 +3,6 @@
  * 校验 FR / DEC 规格、ADR 一一对应、源码锚点、测试覆盖与双向矩阵一致；
  * 保留防绕过设计：只识别注释行锚点、拒绝无 it 假覆盖、拒绝幽灵测试与路径穿越。
  *
- * @spec FR-02
- * @decision DEC-04
- * @guard tests/trace-check.test.mjs
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -28,7 +25,9 @@ const SPEC_DEC_GUARD_RE = /^\|\s*`(DEC-\d+)`\s*\|([^\n]*)$/gm;
 const ANCHOR_SPEC_RE = /@spec\s+(FR-\d+)/g;
 const ANCHOR_DEC_RE = /@decision\s+(DEC-\d+)/g;
 const TEST_CASE_RE = /\b(?:it|test)\s*\(\s*['"`](FR-\d+)/g;
+const PY_BOUND_RE = /#\s*@spec\s+(FR-\d+)\s*\r?\n\s*def\s+test_/g;
 const IT_CALL_RE = /\b(?:it|test)\s*\(|\bdef\s+test_|\bfunc\s+Test|#\[test\]/g;
+const MATRIX_CODE_REF_RE = /((?:src|bin)\/[\w./-]+\.(?:mjs|js|ts|tsx|py|go|java|rs))/g;
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'coverage', '.workbuddy']);
 
 /** 根据配置的 testDir 构造测试路径引用正则，支持自定义测试目录 */
@@ -92,7 +91,7 @@ function collectCommentAnchors(content, regex) {
 }
 
 function isSafeTestRef(ref) {
-  return !ref.includes('..') && !ref.startsWith('/');
+  return !ref.includes('..') && !ref.includes('\\') && !ref.includes(':') && !ref.startsWith('/');
 }
 
 /** 校验给定项目根目录的 SDD 追溯链，返回全部违规信息 */
@@ -177,8 +176,9 @@ export function checkTraceability(rootDir, overrideConfig) {
     }
   }
 
-  // 4. 测试覆盖与测试中的编号合法性（仅统计确有测试用例的测试文件）
-  const testFrIds = new Set();
+  // 4. 测试覆盖与测试中的编号合法性：每个 FR 必须有绑定其编号的真实测试用例，
+  //    防止「单个无关 it() 为文件中全部 @spec 制造假覆盖」
+  const boundTestFrIds = new Set();
   const testFiles = walk(join(root, config.testDir), (name) => testFileRe.test(name));
   for (const file of testFiles) {
     const rel = relative(root, file).replace(/\\/g, '/');
@@ -188,22 +188,28 @@ export function checkTraceability(rootDir, overrideConfig) {
     for (const id of collectCommentAnchors(content, ANCHOR_DEC_RE)) {
       if (!defined.has(id)) errors.push(`${rel} 引用未定义编号 ${id}`);
     }
-    const ids = unique([
-      ...collectCommentAnchors(content, ANCHOR_SPEC_RE),
+    const boundInFile = new Set([
       ...collect(content, TEST_CASE_RE),
+      ...collect(content, PY_BOUND_RE),
     ]);
-    for (const id of ids) {
+    const declaredIds = unique([
+      ...collectCommentAnchors(content, ANCHOR_SPEC_RE),
+      ...boundInFile,
+    ]);
+    for (const id of declaredIds) {
       if (!defined.has(id)) {
         errors.push(`${rel} 引用未定义编号 ${id}`);
-      } else if (!hasCases) {
-        errors.push(`${rel} 标注了 ${id} 但没有任何测试用例（禁止假覆盖）`);
-      } else {
-        testFrIds.add(id);
+      } else if (!hasCases || !boundInFile.has(id)) {
+        errors.push(`${rel} 标注了 ${id} 但没有绑定该编号的测试用例（禁止假覆盖）`);
       }
+    }
+    for (const id of boundInFile) {
+      if (!defined.has(id)) errors.push(`${rel} 引用未定义编号 ${id}`);
+      else boundTestFrIds.add(id);
     }
   }
   for (const id of frIds) {
-    if (!testFrIds.has(id)) errors.push(`${id} 缺少测试覆盖`);
+    if (!boundTestFrIds.has(id)) errors.push(`${id} 缺少绑定该编号的测试用例`);
   }
 
   // 5. 双向追溯矩阵完整性及矩阵内测试文件存在性
@@ -223,6 +229,20 @@ export function checkTraceability(rootDir, overrideConfig) {
       for (const ref of refs) {
         if (!isSafeTestRef(ref)) errors.push(`${matrixPath} 中 ${id} 的测试路径非法：${ref}`);
         else if (!existsSync(join(root, ref))) errors.push(`${matrixPath} 中 ${id} 引用不存在的测试文件 ${ref}`);
+      }
+      // 矩阵所列源码锚点文件必须真实存在且含注释锚点，防止空列名不副实
+      for (const codeFile of unique(collect(line, MATRIX_CODE_REF_RE))) {
+        if (!existsSync(join(root, codeFile))) {
+          errors.push(`${matrixPath} 中 ${id} 引用不存在的源码文件 ${codeFile}`);
+        } else {
+          const commentLines = readFileSync(join(root, codeFile), 'utf8')
+            .split(/\r?\n/)
+            .filter(isCommentLine)
+            .join('\n');
+          if (!/@(?:spec|decision)\s+(?:FR|DEC)-\d+/.test(commentLines)) {
+            errors.push(`${matrixPath} 中 ${id} 所列源码锚点文件 ${codeFile} 缺少 @spec / @decision 锚点`);
+          }
+        }
       }
     }
     for (const id of [...frIds, ...decIds]) {

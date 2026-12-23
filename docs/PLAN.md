@@ -32,6 +32,11 @@
 - 对应：`FR-04`、`FR-05`、`FR-06`、`FR-08`
 - 验证：`npm test tests/cli-options.test.mjs` 先 RED，实现后 GREEN；提交 `test(4): support dry-run, force, ts preset and skill toggle | 补齐预演与可选模板 [FR-04][FR-05][FR-06][FR-08]`
 
+### T05b：循环 5 — 三段式评审加固
+- 文件：`tests/review-hardening.test.mjs`、`bin/scaffold.mjs`、`src/generate.mjs`、`src/templates.mjs`、`src/trace-check.mjs`
+- 对应：`FR-02`、`FR-08`、`DEC-01`、`DEC-04`
+- 验证：`npm test tests/review-hardening.test.mjs` 先 RED（6 项失败），实现后 29/29 GREEN 且 `npm run verify` 全绿；提交 `test(5): harden traceability gate and cli boundaries | 加固追溯门禁与参数边界 [FR-02][FR-08][DEC-01][DEC-04]`
+
 ## 阶段 3：评审与收尾
 
 ### T06：三段式评审与远端推送

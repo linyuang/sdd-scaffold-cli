@@ -2,6 +2,14 @@
  * 稳定规则模板单一事实源（DEC-02）。
  * 所有长期不变的 SDD + TDD 规则文本只在此处维护，由 CLI 生成到目标项目；
  * 判断力规则（头脑风暴、需求分析与评审结论）由用户级 Skill 在运行时执行。
+ *
+ * @spec FR-01
+ * @spec FR-02
+ * @spec FR-04
+ * @spec FR-08
+ * @decision DEC-02
+ * @guard tests/cli-create.test.mjs
+ * @guard tests/trace-check.test.mjs
  */
 import { readFileSync } from 'node:fs';
 
@@ -328,7 +336,11 @@ export function generateSddConfig() {
 
 /** 生成独立可运行的追溯校验脚本：核心来自 src/trace-check.mjs（单一事实源） */
 export function generateTraceCheckScript() {
-  const core = readFileSync(new URL('./trace-check.mjs', import.meta.url), 'utf8');
+  const core = readFileSync(new URL('./trace-check.mjs', import.meta.url), 'utf8')
+    // 剥离宿主项目自身的溯源锚点，避免生成脚本把宿主 FR/DEC 带入新项目
+    .split(/\r?\n/)
+    .filter((line) => !/@(?:spec|decision|guard)\s+(?:FR|DEC|tests)-?/.test(line))
+    .join('\n');
   return `${core.trimEnd()}
 
 // CLI 入口：默认校验当前项目根目录，可传入目标目录参数
