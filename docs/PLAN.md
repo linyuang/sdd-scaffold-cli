@@ -49,6 +49,11 @@
 - 对应：`FR-10`、`DEC-05`、`FR-06`
 - 验证：`npm test tests/cli-install.test.mjs` 先 RED，实现后 GREEN；提交 `test(7): register global sdd alias | 支持全局安装与 sdd 别名注册 [FR-10][FR-06][DEC-05]`
 
+### T05e：循环 8 — 安装门禁三段式评审加固
+- 文件：`tests/review-install-hardening.test.mjs`、`src/install.mjs`、`tests/cli-create.test.mjs`、`tests/review-hardening.test.mjs`
+- 对应：`FR-10`、`DEC-05`、`DEC-01`
+- 验证：`npm test tests/review-install-hardening.test.mjs` 先 RED（5 项失败），实现后 50/50 GREEN 且 `npm run verify` 全绿；提交 `test(8): harden global install gate | 加固全局安装冲突检测与 PATH 归一化 [FR-10][DEC-05][DEC-01]`
+
 ### T06：三段式评审与远端推送
 - 对应：全部 FR / DEC
 - 验证：`npm run verify`（test + trace）全绿、三段式评审无 Critical/Major、推送 `main` 与开发分支至 GitHub。

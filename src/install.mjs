@@ -10,11 +10,12 @@
  * @decision DEC-01
  * @decision DEC-05
  * @guard tests/cli-install.test.mjs
+ * @guard tests/review-install-hardening.test.mjs
  */
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CLI_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -35,9 +36,11 @@ export function validateAlias(alias) {
   return alias;
 }
 
-/** 归一化路径用于 PATH 比较：兼容 Windows 盘符大小写与 Git Bash 的 /c/... 形式 */
+/** 归一化路径用于 PATH 比较：去引号、兼容 Windows 盘符大小写与 Git Bash 的 /c/... 形式 */
 function normalizePath(value) {
   return String(value)
+    .trim()
+    .replace(/^"(.*)"$/, '$1')
     .replace(/\\/g, '/')
     .replace(/^\/([a-z])\//i, '$1:/')
     .replace(/\/+$/, '')
@@ -45,10 +48,13 @@ function normalizePath(value) {
 }
 
 /** 判断目录是否位于给定环境变量的 PATH 中（FR-10） */
-export function isInPath(dir, env = process.env) {
-  const target = normalizePath(resolve(dir));
+export function isInPath(dir, env = process.env, platform = process.platform) {
+  // 绝对路径直接归一化，避免在 Windows 上 resolve('/opt/...') 被加上宿主盘符导致跨平台判定失真
+  const raw = String(dir);
+  const isAbsoluteLike = raw.startsWith('/') || raw.startsWith('\\') || /^[a-zA-Z]:[\\/]/.test(raw);
+  const target = normalizePath(isAbsoluteLike ? raw : resolve(dir));
   const entries = String(env.PATH ?? env.Path ?? '')
-    .split(process.platform === 'win32' ? ';' : ':')
+    .split(platform === 'win32' ? ';' : ':')
     .filter(Boolean);
   return entries.some((entry) => normalizePath(entry) === target);
 }
@@ -66,25 +72,30 @@ function npmGlobalBin(env, platform, spawn) {
 }
 
 /**
- * 选择 bin 目录：优先 PATH 中已存在的目录，其次 PATH 中的目录，再其次已存在的候选。
+ * 选择 bin 目录：显式 --bin-dir > SDD_BIN_DIR > PATH 中已存在的目录 > 已存在的候选。
  * 未命中 PATH 时仍返回候选目录，由调用方输出修复提示。
  */
 export function chooseBinDir({ binDir, env = process.env, platform = process.platform, home = homedir(), spawn = spawnSync } = {}) {
-  if (binDir) return { binDir: resolve(binDir), inPath: isInPath(binDir, env) };
+  if (binDir) return { binDir: resolve(binDir), inPath: isInPath(binDir, env, platform) };
+  if (env.SDD_BIN_DIR) {
+    const custom = resolve(env.SDD_BIN_DIR);
+    return { binDir: custom, inPath: isInPath(custom, env, platform) };
+  }
   const candidates = [
     npmGlobalBin(env, platform, spawn),
     join(home, '.local/bin'),
-    platform === 'win32' ? join(env.APPDATA ?? '', 'npm') : '/usr/local/bin',
+    platform === 'win32' && env.APPDATA ? join(env.APPDATA, 'npm') : null,
+    platform !== 'win32' ? '/usr/local/bin' : null,
   ].filter((item) => typeof item === 'string' && item.length > 0);
   const unique = [...new Set(candidates.map((item) => resolve(item)))];
   const ranked = [
-    unique.find((dir) => isInPath(dir, env) && existsSync(dir)),
-    unique.find((dir) => isInPath(dir, env)),
+    unique.find((dir) => isInPath(dir, env, platform) && existsSync(dir)),
+    unique.find((dir) => isInPath(dir, env, platform)),
     unique.find((dir) => existsSync(dir)),
     unique[0],
   ].filter((dir) => typeof dir === 'string');
   const chosen = ranked[0] ?? join(home, '.local/bin');
-  return { binDir: chosen, inPath: isInPath(chosen, env) };
+  return { binDir: chosen, inPath: isInPath(chosen, env, platform) };
 }
 
 /**
@@ -115,37 +126,50 @@ export function pathHint(binDir, platform = process.platform) {
   return `bin 目录不在 PATH 中，请在 shell 配置中加入：export PATH="${binDir}:$PATH"`;
 }
 
-/** 递归复制目录内容到安装目录，仅写入运行时所需文件 */
-function copyRuntime(sourceDir, installDir) {
-  const copied = [];
+/** 列出运行时文件（纯计算，不写盘；dryRun 与实装共用同一清单来源） */
+function listRuntimeFiles(sourceDir, installDir) {
+  const files = [];
   for (const entry of RUNTIME_ENTRIES) {
     const src = join(sourceDir, entry);
     const dst = join(installDir, entry);
     if (!existsSync(src)) continue;
     if (entry === 'package.json') {
-      mkdirSync(installDir, { recursive: true });
-      copyFileSync(src, dst);
-      copied.push(entry);
+      files.push({ src, dst, rel: entry });
       continue;
     }
     const walk = (dir, targetDir) => {
       for (const item of readdirSync(dir, { withFileTypes: true })) {
         const full = join(dir, item.name);
         const target = join(targetDir, item.name);
-        if (item.isDirectory()) {
-          mkdirSync(target, { recursive: true });
-          walk(full, target);
-        } else {
-          mkdirSync(dirname(target), { recursive: true });
-          copyFileSync(full, target);
-          copied.push(target.slice(installDir.length + 1).replace(/\\/g, '/'));
+        if (item.isDirectory()) walk(full, target);
+        else if (item.isFile() || item.isSymbolicLink()) {
+          files.push({ src: full, dst: target, rel: relative(installDir, target).replace(/\\/g, '/') });
         }
       }
     };
-    mkdirSync(dst, { recursive: true });
     walk(src, dst);
   }
-  return copied;
+  return files;
+}
+
+/** 递归复制目录内容到安装目录，仅写入运行时所需文件 */
+function copyRuntime(sourceDir, installDir) {
+  const files = listRuntimeFiles(sourceDir, installDir);
+  for (const { src, dst } of files) {
+    mkdirSync(dirname(dst), { recursive: true });
+    copyFileSync(src, dst);
+  }
+  return files.map((file) => file.rel);
+}
+
+/** 收集 Windows 下可能遮蔽 shim 的同名命令（按 PATHEXT 优先级） */
+function conflictCandidates(alias, platform, env) {
+  const names = [alias];
+  if (platform === 'win32') {
+    const exts = String(env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean);
+    for (const ext of exts) names.push(`${alias}${ext.toLowerCase()}`);
+  }
+  return [...new Set(names)];
 }
 
 /**
@@ -163,15 +187,16 @@ export function installGlobal(options = {}) {
   const force = options.force === true;
 
   const binDir = options.binDir
-    ? { binDir: resolve(options.binDir), inPath: isInPath(options.binDir, env) }
+    ? { binDir: resolve(options.binDir), inPath: isInPath(options.binDir, env, platform) }
     : chooseBinDir({ env, platform, home: options.home ?? homedir(), spawn });
 
   const entryPath = join(installDir, 'bin/scaffold.mjs');
   const shims = buildShims({ alias, entryPath, platform });
   const errors = [];
 
-  for (const shim of shims) {
-    const target = join(binDir.binDir, shim.path);
+  // Windows 下 .exe/.bat/.com 优先级高于 .cmd，必须一并检测，避免 shim 被外部命令遮蔽
+  for (const name of conflictCandidates(alias, platform, env)) {
+    const target = join(binDir.binDir, name);
     if (!force && existsSync(target)) {
       const content = readFileSync(target, 'utf8');
       if (!content.includes(SHIM_MARKER)) {
@@ -181,7 +206,9 @@ export function installGlobal(options = {}) {
   }
   if (errors.length > 0) return { ok: false, errors, dryRun, installDir, binDir: binDir.binDir, inPath: binDir.inPath, hint: null, copied: [], shims: [] };
 
-  const copied = dryRun ? [...RUNTIME_ENTRIES] : copyRuntime(sourceDir, installDir);
+  const copied = dryRun
+    ? listRuntimeFiles(sourceDir, installDir).map((file) => file.rel)
+    : copyRuntime(sourceDir, installDir);
   if (!dryRun) {
     mkdirSync(binDir.binDir, { recursive: true });
     for (const shim of shims) {

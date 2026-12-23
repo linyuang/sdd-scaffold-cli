@@ -17,8 +17,8 @@
 ## 3. 公共接口
 
 ```bash
-# 新建项目（默认技术栈无关，仅 SDD 骨架 + 通用门禁）
-node bin/scaffold.mjs create <dir> [--name <pkg>] [--description <text>] [--preset ts] [--no-superpowers] [--dry-run] [--force]
+# 新建项目（默认技术栈无关，仅 SDD 骨架 + 通用门禁；不传参则在当前目录就地生成）
+node bin/scaffold.mjs create [name] [--dir <dir>] [--name <pkg>] [--description <text>] [--preset ts] [--no-superpowers] [--dry-run] [--force]
 
 # 接入已有项目（增量，不覆盖）
 node bin/scaffold.mjs init [--dir <dir>] [--name <pkg>] [--description <text>] [--no-superpowers] [--dry-run] [--force]
@@ -58,6 +58,7 @@ sdd --help
 | 5 | 三段式评审加固：选项缺值、逐 FR 用例绑定、生成脚本剥离宿主锚点、矩阵源码锚点核验 | `tests/review-hardening.test.mjs` |
 | 6 | 当前目录默认语义：`create <name>` / `create .` / `init` | `tests/cli-cwd.test.mjs` |
 | 7 | `install` 全局安装与 `sdd` 别名注册 | `tests/cli-install.test.mjs` |
+| 8 | 三段式评审加固：`SDD_BIN_DIR`、PATHEXT 冲突、零依赖清单、PATH 归一化与 dry-run 清单 | `tests/review-install-hardening.test.mjs` |
 
 ## 6. 已知限制
 
