@@ -1,0 +1,40 @@
+# 规格说明书（SDD 唯一事实源）
+
+> **SDD 约定**：本文件是本 CLI 需求的唯一事实源。`FR-xx` 为功能需求，`OUT-xx` 为非目标，`DEC-xx` 为架构决策（详见 `docs/ADR/`）。
+> **ID 一旦分配永久不复用、不重排**；需求变更时以 `SUPERSEDED` 标注旧条目并新增新 ID。
+> 任何代码改造前必须按 `AGENTS.md` §2.5 完成需求溯源。
+
+## 1. 功能需求（FR）
+
+| ID | 需求描述 | 验收要点 |
+|---|---|---|
+| `FR-01` | `create <dir>` 生成技术栈无关的 SDD 文档骨架 | 生成 `AGENTS.md`、`docs/SPEC.md`、`docs/ADR/README.md`、`docs/TRACEABILITY.md`、`docs/DESIGN.md`、`docs/PLAN.md`、`README.md`、`sdd.config.json`；不含任何业务 FR/DEC 条目 |
+| `FR-02` | 生成通用追溯校验脚本 `scripts/check-traceability.mjs` | 支持 `sdd.config.json` 配置目录与扩展名、多语言注释锚点、防绕过（伪锚点/假覆盖/幽灵测试/路径穿越）；不依赖第三方库 |
+| `FR-03` | `init` 增量接入已有项目 | 仅写入缺失文件，绝不覆盖、删除或改写既有文件与代码；保留原技术栈 |
+| `FR-04` | 可选内置项目级 superpowers 技能 | 默认复制 `.workbuddy/skills/superpowers/`（7 个文件）；`--no-superpowers` 时跳过 |
+| `FR-05` | 非空目标目录保护与 `--force` 语义 | `create` 遇非空目录默认报错退出，仅在显式 `--force` 时允许覆盖同名生成文件 |
+| `FR-06` | `--dry-run` 预演 | 仅打印将创建/跳过的文件清单，不创建目录、不写任何文件 |
+| `FR-07` | `--name` / `--description` 参数化与合法性校验 | 项目名须符合 npm 包名规则（小写字母、数字、`-`、`_`、`@scope/`）；非法值报清晰错误并退出 |
+| `FR-08` | 可选 `--preset ts` 生成 TypeScript 工程基线 | 仅在显式指定时生成 `package.json`（含 `trace` 并接入 `verify`）、`tsconfig.json`、`vitest.config.ts`、`tsup.config.ts`、`eslint.config.mjs`（禁 `as` 断言）、`.gitignore`、`src/index.ts` |
+| `FR-09` | 已有 `package.json` 注入 `trace` 脚本 | 当目标存在 `package.json` 且无 `scripts.trace` 时，注入 `node scripts/check-traceability.mjs`；已有 `trace` 时保持原样；`--dry-run` 不改写 |
+
+## 2. 非目标（OUT）
+
+| ID | 非目标 |
+|---|---|
+| `OUT-01` | 不替用户编写业务代码、业务需求或 ADR 决策正文（由 Skill 在头脑风暴后产出） |
+| `OUT-02` | 不修改已有项目的构建工具、依赖、源码或测试框架 |
+| `OUT-03` | 不自动执行 `git init` / `gh repo create` / `npm install` |
+
+## 3. 架构决策索引（DEC）
+
+| ID | 决策标题 | 守护测试 |
+|---|---|---|
+| `DEC-01` | 零第三方依赖，仅用 Node 内置模块实现 | `tests/cli-create.test.mjs` |
+| `DEC-02` | 稳定规则固化在模板单一事实源，Skill 只承载判断力规则 | `tests/cli-create.test.mjs` |
+| `DEC-03` | `init` 默认不覆盖已有文件，保护旧项目技术栈 | `tests/cli-init.test.mjs` |
+| `DEC-04` | 追溯校验配置驱动 + 多语言自动识别，不绑定 TS | `tests/trace-check.test.mjs` |
+
+## 4. 追溯关系
+
+`FR-xx` / `DEC-xx` → `docs/TRACEABILITY.md`（双向矩阵）→ 测试文件与 `src/` 中的 `@spec` / `@decision` / `@guard` 锚点 → 中英双语提交备注中的 `[FR-xx][DEC-xx]` 标记。自动化校验命令：`npm run trace`（已接入 `npm run verify`）。

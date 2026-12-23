@@ -1,0 +1,6 @@
+{
+  "srcDir": "src",
+  "testDir": "tests",
+  "sourceExtensions": [".mjs", ".js", ".ts", ".tsx", ".py", ".go", ".java", ".rs"],
+  "testFilePattern": "\\.test\\.(mjs|js|ts|tsx)$"
+}
