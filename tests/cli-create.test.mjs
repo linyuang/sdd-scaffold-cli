@@ -107,7 +107,7 @@ describe('TDD 循环 1 [FR-01][FR-07][DEC-01][DEC-02]', () => {
   it('DEC-01 | CLI 自身运行时零第三方依赖', () => {
     const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8'));
     assert.equal(pkg.dependencies, undefined);
-    for (const rel of ['bin/scaffold.mjs', 'src/generate.mjs', 'src/templates.mjs', 'src/trace-check.mjs', 'src/install.mjs']) {
+    for (const rel of ['bin/scaffold.mjs', 'src/generate.mjs', 'src/templates.mjs', 'src/trace-check.mjs', 'src/install.mjs', 'src/skill.mjs']) {
       const content = readFileSync(join(process.cwd(), rel), 'utf8');
       for (const [, specifier] of content.matchAll(/^import\b[^\n]*?from\s+['"]([^'"]+)['"]/gm)) {
         assert.equal(specifier.startsWith('node:') || specifier.startsWith('.'), true, `${rel} 引入了第三方依赖 ${specifier}`);

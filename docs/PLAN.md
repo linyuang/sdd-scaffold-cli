@@ -1,6 +1,6 @@
 # 实施计划（SDD + TDD）
 
-> **SDD 约束**：任务编号 `T01`…`T05` 稳定不复用；每个任务标注对应的 `FR-xx` / `DEC-xx`（见 [SPEC.md](./SPEC.md)），
+> **SDD 约束**：任务编号 `T01`…`T06` 稳定不复用；每个任务标注对应的 `FR-xx` / `DEC-xx`（见 [SPEC.md](./SPEC.md)），
 > 代码改造前按 `AGENTS.md` §2.5 完成需求溯源。
 
 ## 阶段 1：立项
@@ -53,6 +53,26 @@
 - 文件：`tests/review-install-hardening.test.mjs`、`src/install.mjs`、`tests/cli-create.test.mjs`、`tests/review-hardening.test.mjs`
 - 对应：`FR-10`、`DEC-05`、`DEC-01`
 - 验证：`npm test tests/review-install-hardening.test.mjs` 先 RED（5 项失败），实现后 50/50 GREEN 且 `npm run verify` 全绿；提交 `test(8): harden global install gate | 加固全局安装冲突检测与 PATH 归一化 [FR-10][DEC-05][DEC-01]`
+
+### T05f：循环 9 — 随仓库分发配套 Skill 与一键同步
+- 文件：`.workbuddy/skills/sdd-tdd-scaffold/`、`src/skill.mjs`、`scripts/sync-skill.mjs`、`tests/skill-bundle.test.mjs`、`package.json`
+- 对应：`FR-12`、`DEC-06`
+- 验证：`npm test tests/skill-bundle.test.mjs` 先 RED（缺少 `src/skill.mjs`），实现后 56/56 GREEN 且 `npm run verify` 全绿；提交 `feat(skill): bundle sdd-tdd-scaffold skill in repository | 将配套 Skill 纳入仓库随代码分发 [FR-12][DEC-06]`
+
+### T05g：循环 10 — Skill 同步安全加固（评审驱动）
+- 文件：`src/skill.mjs`、`tests/skill-sync-hardening.test.mjs`、`tests/cli-create.test.mjs`、`tests/review-hardening.test.mjs`、`docs/DESIGN.md`
+- 对应：`FR-12`、`DEC-06`、`DEC-01`
+- 验证：`npm test tests/skill-sync-hardening.test.mjs` 先 RED（缺少 `normalizeSkillPath`），实现后 63/63 GREEN 且 `npm run verify` 全绿；提交 `test(10): harden skill sync gate | 加固 Skill 同步防自毁与冲突保护 [FR-12][DEC-06][DEC-01]`
+
+### T05h：循环 11 — Skill 同步软链越界与标记指纹加固（评审驱动）
+- 文件：`src/skill.mjs`、`tests/skill-symlink-hardening.test.mjs`、`docs/SPEC.md`、`docs/TRACEABILITY.md`、`docs/ADR/DEC-06.md`
+- 对应：`FR-12`、`DEC-06`、`DEC-01`
+- 验证：`npm test tests/skill-symlink-hardening.test.mjs` 先 RED（2 项失败），实现后 68/68 GREEN 且 `npm run verify` 全绿；提交 `test(11): block symlink escape and tighten skill marker | 阻断软链越界并收紧技能标记指纹 [FR-12][DEC-06][DEC-01]`
+
+### T05i：循环 12 — realpath 重叠检测与软链边界加固（评审驱动）
+- 文件：`src/skill.mjs`、`tests/skill-realpath-hardening.test.mjs`、`docs/SPEC.md`、`docs/TRACEABILITY.md`、`docs/ADR/DEC-06.md`
+- 对应：`FR-12`、`DEC-06`
+- 验证：`npm test tests/skill-realpath-hardening.test.mjs` 先 RED（3 项失败），实现后 72/72 GREEN 且 `npm run verify` 全绿；提交 `test(12): resolve realpath before skill sync overlap check | 以 realpath 加固 Skill 同步重叠检测 [FR-12][DEC-06]`
 
 ### T06：三段式评审与远端推送
 - 对应：全部 FR / DEC

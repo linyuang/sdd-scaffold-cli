@@ -2,7 +2,7 @@
 
 把 SDD（规格驱动开发）+ TDD（测试驱动开发）的**长期稳定规则**固化成命令行工具，一句话为新项目或旧项目装好完整工程纪律。不限制技术栈。
 
-配套用户级 Skill：`sdd-tdd-scaffold`（调用本 CLI 生成骨架，再执行头脑风暴、需求溯源、TDD 循环与三段式评审等判断力步骤）。
+配套 Skill：`sdd-tdd-scaffold`（调用本 CLI 生成骨架，再执行头脑风暴、需求溯源、TDD 循环与三段式评审等判断力步骤）已随本仓库分发于 `.workbuddy/skills/sdd-tdd-scaffold/`，clone 即可获取，详见下方「获取配套 Skill」。
 
 ## 快速开始
 
@@ -58,6 +58,22 @@ scripts/check-traceability.mjs # 通用追溯校验门禁（零依赖）
 ```
 
 校验任意项目：`node scripts/check-traceability.mjs <project-dir>`；已有 `package.json` 的项目会自动补齐 `scripts.trace`。
+
+## 获取配套 Skill
+
+配套 Skill 与本仓库同源分发，其他开发者无需另外寻找 zip 或本地安装：
+
+```bash
+# 方式 1：以本仓库为 WorkBuddy 工作区打开，自动识别项目级技能
+#         或直接复制 .workbuddy/skills/sdd-tdd-scaffold/ 到自己的 ~/.workbuddy/skills/
+
+# 方式 2：一键同步到 WorkBuddy 用户级技能目录（默认 ~/.workbuddy/skills/sdd-tdd-scaffold）
+npm run skill:sync -- --dry-run     # 先预览
+npm run skill:sync                  # 首次若已有同名技能目录需加 --force
+npm run skill:sync -- --force
+```
+
+支持 `SKILL_HOME` 环境变量覆盖目标技能根目录；内置 CLI 副本与仓库根运行时逐文件一致，由 `npm run verify` 自动守护（见 [DEC-06](./docs/ADR/DEC-06.md)）。
 
 ## 自检
 

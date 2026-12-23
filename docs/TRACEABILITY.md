@@ -19,6 +19,7 @@
 | `FR-09` | 已有 `package.json` 注入 `trace` | `tests/cli-init.test.mjs` | `src/generate.mjs` |
 | `FR-10` | `install` 全局安装与别名注册 | `tests/cli-install.test.mjs` | `src/install.mjs`、`bin/scaffold.mjs` |
 | `FR-11` | 当前目录默认语义 | `tests/cli-cwd.test.mjs` | `bin/scaffold.mjs` |
+| `FR-12` | 随仓库分发配套 Skill 与一键同步 | `tests/skill-bundle.test.mjs`、`tests/skill-sync-hardening.test.mjs`、`tests/skill-symlink-hardening.test.mjs`、`tests/skill-realpath-hardening.test.mjs` | `src/skill.mjs` |
 
 ## 2. 架构决策追溯（DEC → ADR → 测试 → 代码）
 
@@ -29,6 +30,7 @@
 | `DEC-03` | `init` 默认不覆盖 | `tests/cli-init.test.mjs` | `src/generate.mjs`、`docs/ADR/DEC-03.md` |
 | `DEC-04` | 配置驱动多语言校验 | `tests/trace-check.test.mjs` | `src/trace-check.mjs`、`docs/ADR/DEC-04.md` |
 | `DEC-05` | 自包含副本 + PATH shim | `tests/cli-install.test.mjs` | `src/install.mjs`、`docs/ADR/DEC-05.md` |
+| `DEC-06` | 项目内 Skill 唯一事实源与副本一致 | `tests/skill-bundle.test.mjs`、`tests/skill-sync-hardening.test.mjs`、`tests/skill-symlink-hardening.test.mjs`、`tests/skill-realpath-hardening.test.mjs` | `src/skill.mjs`、`docs/ADR/DEC-06.md` |
 
 ## 3. 反向溯源方法
 

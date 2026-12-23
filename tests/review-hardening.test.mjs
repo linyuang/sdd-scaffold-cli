@@ -88,6 +88,7 @@ describe('TDD 循环 5：三段式评审加固 [FR-02][FR-08][DEC-01][DEC-04]', 
       'src/templates.mjs',
       'src/trace-check.mjs',
       'src/install.mjs',
+      'src/skill.mjs',
       'scripts/check-traceability.mjs',
     ];
     const violations = [];
