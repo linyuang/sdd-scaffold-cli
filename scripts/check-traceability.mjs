@@ -23,11 +23,19 @@ const MATRIX_RE = /^\|\s*`((?:FR|DEC)-\d+)`\s*\|([^\n]*)$/gm;
 const SPEC_DEC_GUARD_RE = /^\|\s*`(DEC-\d+)`\s*\|([^\n]*)$/gm;
 const ANCHOR_SPEC_RE = /@spec\s+(FR-\d+)/g;
 const ANCHOR_DEC_RE = /@decision\s+(DEC-\d+)/g;
-const ANCHOR_GUARD_RE = /@guard\s+(tests\/[\w./-]+\.[A-Za-z0-9]+)/g;
 const TEST_CASE_RE = /\b(?:it|test)\s*\(\s*['"`](FR-\d+)/g;
 const IT_CALL_RE = /\b(?:it|test)\s*\(|\bdef\s+test_|\bfunc\s+Test|#\[test\]/g;
-const MD_TEST_REF_RE = /(tests\/[\w./-]+\.[A-Za-z0-9]+)/g;
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'coverage', '.workbuddy']);
+
+/** 根据配置的 testDir 构造测试路径引用正则，支持自定义测试目录 */
+function testRefRegexes(testDir) {
+  const escaped = testDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pathPart = `${escaped}\\/[\\w./-]+\\.[A-Za-z0-9]+`;
+  return {
+    guard: new RegExp(`@guard\\s+(${pathPart})`, 'g'),
+    md: new RegExp(`(${pathPart})`, 'g'),
+  };
+}
 
 function loadConfig(root) {
   const path = join(root, 'sdd.config.json');
@@ -88,6 +96,7 @@ export function checkTraceability(rootDir, overrideConfig) {
   const root = resolve(rootDir);
   const config = { ...loadConfig(root), ...overrideConfig };
   const testFileRe = new RegExp(config.testFilePattern);
+  const { guard: guardRe, md: mdTestRefRe } = testRefRegexes(config.testDir);
   const errors = [];
   const specPath = 'docs/SPEC.md';
   const matrixPath = 'docs/TRACEABILITY.md';
@@ -120,7 +129,7 @@ export function checkTraceability(rootDir, overrideConfig) {
   const adrTestRefs = new Set();
   for (const file of adrFiles) {
     const content = read(root, `docs/ADR/${file}`);
-    for (const ref of collect(content, MD_TEST_REF_RE)) adrTestRefs.add(ref);
+    for (const ref of collect(content, mdTestRefRe)) adrTestRefs.add(ref);
   }
 
   // 2. 源码锚点合法性与 @guard 文件存在性
@@ -140,7 +149,7 @@ export function checkTraceability(rootDir, overrideConfig) {
       if (!defined.has(id)) errors.push(`${rel} 引用未定义编号 ${id}`);
       else srcDecIds.add(id);
     }
-    for (const guard of collectCommentAnchors(content, ANCHOR_GUARD_RE)) {
+    for (const guard of collectCommentAnchors(content, guardRe)) {
       if (!isSafeTestRef(guard)) errors.push(`${rel} 的 @guard 路径非法：${guard}`);
       else if (!existsSync(join(root, guard))) errors.push(`${rel} 的 @guard 指向不存在的测试文件 ${guard}`);
       srcGuardRefs.add(guard);
@@ -157,7 +166,7 @@ export function checkTraceability(rootDir, overrideConfig) {
   for (const match of spec.matchAll(SPEC_DEC_GUARD_RE)) {
     const dec = match[1];
     if (!defined.has(dec)) continue;
-    for (const ref of unique(collect(match[2], MD_TEST_REF_RE))) {
+    for (const ref of unique(collect(match[2], mdTestRefRe))) {
       if (!srcGuardRefs.has(ref) && !adrTestRefs.has(ref)) {
         errors.push(`${dec} 在 ${specPath} 声明的守护测试 ${ref} 未在源码 @guard 或 docs/ADR 中体现`);
       }
@@ -171,6 +180,10 @@ export function checkTraceability(rootDir, overrideConfig) {
     const rel = relative(root, file).replace(/\\/g, '/');
     const content = readFileSync(file, 'utf8');
     const hasCases = [...content.matchAll(IT_CALL_RE)].length > 0;
+    // 测试注释中的 @decision 同样必须是已定义编号，防止悬空决策引用
+    for (const id of collectCommentAnchors(content, ANCHOR_DEC_RE)) {
+      if (!defined.has(id)) errors.push(`${rel} 引用未定义编号 ${id}`);
+    }
     const ids = unique([
       ...collectCommentAnchors(content, ANCHOR_SPEC_RE),
       ...collect(content, TEST_CASE_RE),
@@ -201,7 +214,7 @@ export function checkTraceability(rootDir, overrideConfig) {
       if (!defined.has(id)) errors.push(`${matrixPath} 引用未定义编号 ${id}`);
       if (matrixIds.has(id)) errors.push(`${matrixPath} 重复列出编号 ${id}`);
       matrixIds.add(id);
-      const refs = unique(collect(line, MD_TEST_REF_RE));
+      const refs = unique(collect(line, mdTestRefRe));
       if (refs.length === 0) errors.push(`${matrixPath} 中 ${id} 缺少测试文件引用`);
       for (const ref of refs) {
         if (!isSafeTestRef(ref)) errors.push(`${matrixPath} 中 ${id} 的测试路径非法：${ref}`);
