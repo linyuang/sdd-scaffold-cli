@@ -14,9 +14,11 @@
 | `FR-04` | 可选内置项目级 superpowers 技能 | 默认复制 `.workbuddy/skills/superpowers/`（7 个文件）；`--no-superpowers` 时跳过 |
 | `FR-05` | 非空目标目录保护与 `--force` 语义 | `create` 遇非空目录默认报错退出，仅在显式 `--force` 时允许覆盖同名生成文件 |
 | `FR-06` | `--dry-run` 预演 | 仅打印将创建/跳过的文件清单，不创建目录、不写任何文件 |
-| `FR-07` | `--name` / `--description` 参数化与合法性校验 | 项目名须符合 npm 包名规则（小写字母、数字、`-`、`_`、`@scope/`）；非法值报清晰错误并退出 |
+| `FR-07` | `--name` / `--description` 参数化与合法性校验 | 显式 `--name` 须符合 npm 包名规则（小写字母、数字、`-`、`_`、`@scope/`），非法值报清晰错误并退出；缺省由目录名推导时自动清洗为合法包名（兼容大写、空格、中文目录） |
 | `FR-08` | 可选 `--preset ts` 生成 TypeScript 工程基线 | 仅在显式指定时生成 `package.json`（含 `trace` 并接入 `verify`）、`tsconfig.json`、`vitest.config.ts`、`tsup.config.ts`、`eslint.config.mjs`（禁 `as` 断言）、`.gitignore`、`src/index.ts` |
 | `FR-09` | 已有 `package.json` 注入 `trace` 脚本 | 当目标存在 `package.json` 且无 `scripts.trace` 时，注入 `node scripts/check-traceability.mjs`；已有 `trace` 时保持原样；`--dry-run` 不改写 |
+| `FR-10` | `install [alias]` 全局安装与别名注册（默认 `sdd`） | 自包含复制 CLI 运行时到用户安装目录，在 PATH 中的 bin 目录生成跨平台别名 shim（Windows 写 `.cmd` 与 bash shim，POSIX 写可执行 sh）；重复执行幂等；遇外部同名命令默认报错除非 `--force`；支持 `--dry-run`；目标 bin 目录不在 PATH 时输出明确修复提示；不擅自修改系统环境变量 |
+| `FR-11` | 当前目录默认语义 | `create <name>` 在当前工作目录下创建 `<name>` 子目录；`create` 无参、`create .` 与 `init` 均在当前目录就地生成；`--dir` 与位置参数互斥；`--name` 缺省时按最终目标目录名推导 |
 
 ## 2. 非目标（OUT）
 
@@ -34,6 +36,7 @@
 | `DEC-02` | 稳定规则固化在模板单一事实源，Skill 只承载判断力规则 | `tests/cli-create.test.mjs` |
 | `DEC-03` | `init` 默认不覆盖已有文件，保护旧项目技术栈 | `tests/cli-init.test.mjs` |
 | `DEC-04` | 追溯校验配置驱动 + 多语言自动识别，不绑定 TS | `tests/trace-check.test.mjs` |
+| `DEC-05` | 全局别名采用「自包含副本 + PATH shim」，不依赖 npm 全局前缀、不改系统环境变量 | `tests/cli-install.test.mjs` |
 
 ## 4. 追溯关系
 

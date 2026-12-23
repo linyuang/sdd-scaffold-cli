@@ -66,6 +66,7 @@
 | `npm test tests/trace-check.test.mjs` | 运行单个 TDD 循环测试 |
 | `npm run trace` | SDD 追溯校验 |
 | `npm run verify` | 提交前总校验（test + trace） |
+| `node bin/scaffold.mjs install` | 全局安装并注册 `sdd` 别名（任意目录可调用） |
 | `node bin/scaffold.mjs --help` | 查看 CLI 用法 |
 
 ## 4. 目录约定
@@ -74,6 +75,7 @@
 bin/scaffold.mjs            # CLI 入口（参数解析与命令分发，零依赖）
 src/templates.mjs           # 稳定规则模板单一事实源
 src/generate.mjs            # 文件生成、冲突检测与 package.json 脚本注入
+src/install.mjs             # 自包含副本安装与跨平台别名 shim 生成
 src/trace-check.mjs         # 通用多语言追溯校验核心
 scripts/check-traceability.mjs # 本仓库门禁入口
 assets/superpowers/         # 随仓库分发的项目级 superpowers 技能源（生成到目标项目的 .workbuddy/skills/superpowers/）
@@ -92,6 +94,7 @@ sdd.config.json             # 本仓库追溯校验配置
 3. CLI 运行时零第三方依赖。
 4. 通用追溯校验防绕过规则（伪锚点、假覆盖、幽灵测试、路径穿越）不得放宽。
 5. 每个循环先 RED 后 GREEN，双语提交备注附 ID。
+6. 全局安装（`FR-10`/`DEC-05`）必须自包含且不改写系统环境变量，shim 不得指向源仓库目录。
 
 ## 6. 测试约定
 

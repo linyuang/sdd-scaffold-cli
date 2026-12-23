@@ -7,25 +7,33 @@
 ## 快速开始
 
 ```bash
-# 新建项目（默认技术栈无关，只生成 SDD 文档骨架 + 通用追溯门禁）
-node bin/scaffold.mjs create ../my-project --name my-project --description "项目简介"
+# 一次性全局安装并注册 sdd 别名（免管理员权限，之后任意目录可直接调用）
+node bin/scaffold.mjs install
 
-# 接入已有项目（增量写入，绝不覆盖既有文件）
+# 进入任意目录，直接在当前目录下创建项目（无需拼相对路径）
+sdd create my-project
+sdd create my-ts-lib --preset ts      # 可选 TypeScript 基线
+sdd init                              # 进入已有项目目录，就地增量接入
+
+# 未全局安装时，也可用 node 直接调用
+node bin/scaffold.mjs create my-project --description "项目简介"
 node bin/scaffold.mjs init --dir ../legacy-project
-
-# 可选：显式指定 TypeScript 工程基线（含禁 as 断言 ESLint、Vitest、tsup）
-node bin/scaffold.mjs create ../my-ts-lib --name my-ts-lib --preset ts
-
-# 预演，不落盘
-node bin/scaffold.mjs create ../my-project --dry-run
+node bin/scaffold.mjs create my-project --dry-run
 ```
+
+也可通过 `npm install -g .` 使用标准 npm 全局 bin（`sdd`）。
+
+## 全局安装说明
+
+`sdd install [alias]` 会把 CLI 运行时复制到 `~/.sdd-scaffold-cli/`，再在 PATH 中的 bin 目录写轻量 shim（Windows 同时生成 `.cmd` 与 Git Bash shim，POSIX 生成可执行 sh）。可指定 `--bin-dir <dir>`、`--install-dir <dir>`、`--dry-run`、`--force`。若探测到的 bin 目录尚未加入 PATH，命令会输出对应平台的添加提示，不会擅自修改系统环境变量。
 
 ## 命令与选项
 
 | 命令 | 说明 |
 |---|---|
-| `create <dir>` | 生成新项目 SDD 骨架；遇非空目录默认拒绝，需 `--force` |
+| `create [name]` | 在当前目录下创建 `<name>` 子目录；省略或 `.` 时就地生成；遇非空目录默认拒绝，需 `--force` |
 | `init [--dir <dir>]` | 增量接入已有项目（默认当前目录），只写缺失文件 |
+| `install [alias]` | 全局安装并注册别名（默认 `sdd`），支持 `--bin-dir` / `--install-dir` / `--dry-run` / `--force` |
 | `--name <pkg>` | 项目名（符合 npm 包名规则），默认取目录名 |
 | `--description <text>` | 项目简介，默认 `SDD + TDD 工程项目` |
 | `--preset ts` | 仅 `create` 可用，生成 TypeScript + Vitest + ESLint + tsup 基线 |

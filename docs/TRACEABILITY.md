@@ -17,6 +17,8 @@
 | `FR-07` | 参数化与名称校验 | `tests/cli-create.test.mjs` | `bin/scaffold.mjs` |
 | `FR-08` | 可选 `--preset ts` | `tests/cli-options.test.mjs` | `src/templates.mjs`、`src/generate.mjs` |
 | `FR-09` | 已有 `package.json` 注入 `trace` | `tests/cli-init.test.mjs` | `src/generate.mjs` |
+| `FR-10` | `install` 全局安装与别名注册 | `tests/cli-install.test.mjs` | `src/install.mjs`、`bin/scaffold.mjs` |
+| `FR-11` | 当前目录默认语义 | `tests/cli-cwd.test.mjs` | `bin/scaffold.mjs` |
 
 ## 2. 架构决策追溯（DEC → ADR → 测试 → 代码）
 
@@ -26,6 +28,7 @@
 | `DEC-02` | 模板单一事实源 | `tests/cli-create.test.mjs` | `src/templates.mjs`、`docs/ADR/DEC-02.md` |
 | `DEC-03` | `init` 默认不覆盖 | `tests/cli-init.test.mjs` | `src/generate.mjs`、`docs/ADR/DEC-03.md` |
 | `DEC-04` | 配置驱动多语言校验 | `tests/trace-check.test.mjs` | `src/trace-check.mjs`、`docs/ADR/DEC-04.md` |
+| `DEC-05` | 自包含副本 + PATH shim | `tests/cli-install.test.mjs` | `src/install.mjs`、`docs/ADR/DEC-05.md` |
 
 ## 3. 反向溯源方法
 
